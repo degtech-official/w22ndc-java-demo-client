@@ -57,4 +57,49 @@ public final class UnitActions {
     public OrderResult repair(String id, String otherId, List<String> spares) throws IOException, InterruptedException {
         return execute(id, new Order.Repair(otherId,spares));
     }
+    public long submit(String id,Order intent) throws IOException,InterruptedException {return orders.send(id,intent);}
+    public OrderResult take(String id,long pile,String item) throws IOException,InterruptedException {
+        return execute(id,new Order.Take(pile,List.of(item)));
+    }
+    public OrderResult fire(String id,String target) throws IOException,InterruptedException {
+        return execute(id,new Order.OnUnit("FIRE",target));
+    }
+    public OrderResult dropCargo(String id,String partId) throws IOException,InterruptedException {
+        return execute(id,new Order.PartAction("DROP_CARGO",List.of(partId)));
+    }
+    public OrderResult detach(String id) throws IOException,InterruptedException {return simple(id,"DETACH");}
+    public OrderResult disassemble(String id) throws IOException,InterruptedException {return simple(id,"DISASSEMBLE");}
+    public OrderResult rearm(String id) throws IOException,InterruptedException {return simple(id,"REARM");}
+    public OrderResult loadPart(String id,String item) throws IOException,InterruptedException {
+        return execute(id,new Order.PartAction("LOAD_ID",List.of(item)));
+    }
+    public OrderResult loadRaw(String id,int metal,int electronics) throws IOException,InterruptedException {
+        return execute(id,new Order.Materials(null,metal,electronics));
+    }
+    public OrderResult unloadRaw(String id) throws IOException,InterruptedException {return simple(id,"UNLOAD_RAW");}
+    public OrderResult passRaw(String id,String other,int metal,int electronics) throws IOException,InterruptedException {
+        return execute(id,new Order.Materials(java.util.Objects.requireNonNull(other),metal,electronics));
+    }
+    public OrderResult handoff(String id,String other,String item) throws IOException,InterruptedException {
+        return execute(id,new Order.Handoff(other,List.of(item)));
+    }
+    public OrderResult patch(String id,String other,Integer points) throws IOException,InterruptedException {
+        return execute(id,new Order.Patch(other,points));
+    }
+    public OrderResult swapCpu(String id,String target) throws IOException,InterruptedException {
+        return execute(id,new Order.OnUnit("SWAP_CPU",target));
+    }
+    public OrderResult flare(String id) throws IOException,InterruptedException {return simple(id,"FLARE");}
+    public OrderResult service(String id) throws IOException,InterruptedException {return simple(id,"SERVICE");}
+    public OrderResult service(String id,String item) throws IOException,InterruptedException {
+        return execute(id,new Order.PartAction("SERVICE",List.of(item)));
+    }
+    public OrderResult touch(String id,String target) throws IOException,InterruptedException {
+        return execute(id,new Order.OnUnit("TOUCH",target));
+    }
+    public OrderResult release(String id) throws IOException,InterruptedException {return simple(id,"RELEASE");}
+    public OrderResult salvo(String id,Point target) throws IOException,InterruptedException {
+        return execute(id,new Order.Salvo(target));
+    }
+    public OrderResult pulse(String id) throws IOException,InterruptedException {return simple(id,"PULSE");}
 }

@@ -35,4 +35,8 @@ public final class GameClient {
         room.session(); // Validate the membership before returning it.
         return room;
     }
+    public java.util.Map<String,dev.w22ndc.demo.dto.Observation.Price> economy() throws IOException,InterruptedException {
+        var mapper=new com.fasterxml.jackson.databind.ObjectMapper();
+        return mapper.convertValue(api.economy(), new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String,dev.w22ndc.demo.dto.Observation.Price>>(){});
+    }
 }

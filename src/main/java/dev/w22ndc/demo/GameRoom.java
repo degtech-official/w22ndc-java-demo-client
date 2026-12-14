@@ -2,6 +2,7 @@ package dev.w22ndc.demo;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
 import dev.w22ndc.demo.actions.*;
 import dev.w22ndc.demo.dto.*;
 import dev.w22ndc.demo.dto.Observation.*;
@@ -55,6 +56,14 @@ public final class GameRoom implements dev.w22ndc.demo.api.PlayerView {
         var objects = api.report(membership, locator).required("objects");
         return List.of(JSON.treeToValue(objects, Contact[].class));
     }
+    /** Each group keeps its own optical view. In compact FFA frames only the first has systems and stock. */
+    public record SensorGroup(String channel, Observation view, List<JsonNode> drones) {}
+
+    public List<SensorGroup> sideObservations(boolean compact) throws IOException, InterruptedException {
+        var snapshot = api.observations(membership, compact).required("observations");
+        return List.copyOf(Arrays.asList(JSON.treeToValue(snapshot, SensorGroup[].class)));
+    }
+
     public List<Observation> observations() throws IOException, InterruptedException {
         api.locators(membership).required("locators").forEach(id -> knownLocators.add(id.asText()));
         var pending = new ArrayDeque<>(knownLocators);
@@ -117,5 +126,9 @@ public final class GameRoom implements dev.w22ndc.demo.api.PlayerView {
             .put("token",membership.token()).put("roomCode",roomCode()).put("observationCode",observationCode())
             .put("controlCode",controlCode()).put("role",role()).put("mission",mission);
         target.write(JSON.writeValueAsBytes(data));
+    }
+    public dev.w22ndc.demo.api.OrderGateway orders(){ return new dev.w22ndc.demo.transport.HttpOrders(api,membership); }
+    public dev.w22ndc.demo.transport.WaveOrders waveOrders() throws IOException,InterruptedException {
+        return dev.w22ndc.demo.transport.WaveOrders.open(api,membership);
     }
 }

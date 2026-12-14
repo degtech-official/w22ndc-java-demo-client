@@ -2,14 +2,14 @@
 
 Java 21 SDK и консольный игрок для W22NDC. Библиотека создаёт комнаты, подключается по коду, получает наблюдения локаторов и отдаёт приказы. В кампании Java управляет дронами через HTTP API v2 и WaveSpeedlink v3. Фотосъёмка и видеотрансляция принадлежат JavaScript-демоклиенту.
 
-В выпуске **0.0.34-01** команда `--help` показывает назначение каждой команды и ссылку на [игровое лобби](https://w22ndc.sknt.ru/play/). Для проверки номера сборки используйте `--version`.
+Версия **0.0.35-00** поддерживает производство и приказы FFA на сервере **0.0.35**. Для сверки выпуска используйте `--version`. [Лобби](https://w22ndc.sknt.ru/play/) · [Контракт](https://w22ndc.sknt.ru/api/#ffa)
 
 ## Запустить кампанию
 
 Скачайте исполняемый JAR из [последнего выпуска](https://github.com/degtech-official/w22ndc-java-demo-client/releases/latest). Для сборки из исходников выполните `mvn clean verify`. Зависимости уже входят в JAR.
 
 ```sh
-java -jar w22ndc-java-demo-client-0.0.34-01.jar campaign
+java -jar w22ndc-java-demo-client-0.0.35-00.jar campaign
 ```
 
 Команда создаёт комнату на `https://w22ndc.sknt.ru` и начинает «Разведку». Java печатает код наблюдателя. В [JavaScript-демоклиенте](https://github.com/degtech-official/w22ndc-demo-client) укажите тот же сервер и выберите «Вход по ключу». Вы увидите игру из того же слота. После каждого `SUCCEEDED` Java запрашивает у сервера следующую миссию. Комната и код сохраняются.
@@ -50,6 +50,29 @@ room.units().take(collector.id(), pile.id()).require("DONE");
 `availableUnits()` объединяет доступных адресатов из текущих наблюдений локаторов, включая связь через ретрансляторы. `visiblePiles()` возвращает обнаруженные кучи. `vehicle(id)` читает актуальное состояние своего юнита. `session()` сообщает фазу и цель игры. В координатах используются метры, в поворотах сборщика — радианы. При `units().move(id, point, null)` дрон сохраняет высоту.
 
 Методы действий дожидаются результата **своего** приказа. Например, `require("ARRIVED")` проверяет фактическое прибытие. Тайм-аут сообщает номер приказа. Низкоуровневый `W22ndcClient` из предыдущего выпуска остаётся доступен, если нужны немедленная квитанция, ручной опрос или дополнительные поля контракта.
+
+## Снимок и цех в FFA
+
+В запущенном матче `room` — ваш `GameRoom`, `client` — экземпляр `GameClient`. Для каждого локатора доступен обычный `room.observe(id)`. Метод `room.sideObservations(true)` получает единый снимок без повторов общих данных. Объединяйте видимые кучи и карточки дронов текущего кадра по ID.
+
+```java
+var prices = client.economy();
+var groups = room.sideObservations(true);
+if (!groups.isEmpty()) {
+    var arena = groups.getFirst().view().arena();
+    var shop = arena.systems().shop();
+    var cpu = prices.get("cpu");
+    System.out.println("Линий " + shop.lines().size());
+    System.out.println("На процессор нужно электроники " + cpu.price().e());
+    for (var item : arena.workshop().stock()) {
+        System.out.println(item.part().id() + " → " + item.recovery());
+    }
+}
+```
+
+У цеха есть `extend(ids)`, `installRecycler(ids)`, `recycle(id)` и `fabricate(kind)`. Они возвращают квитанцию. Ожидайте исход через `room.workshop().await(receipt, timeout)` или отмените резерв через `room.workshop().cancel(receipt)`. Для неблокирующей отправки приказов используйте `room.units().submit(id, intent)`. `room.orders()` даёт HTTP-шлюз, `room.waveOrders()` открывает WaveSpeedlink и закрывается через try-with-resources. Для одной операции выбирайте один транспорт.
+
+В `FfaSessionTest` проверяются приватность снабжения, компактная карта, приказы по обоим транспортам и исходы отказов в комнате двух игроков на локальном сервере. Тест использует переменную `W22_TEST_SERVER` со значением вида `http://127.0.0.1:порт`.
 
 ## Устройство проекта
 

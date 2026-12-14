@@ -1,0 +1,70 @@
+package dev.w22ndc.demo;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import dev.w22ndc.demo.dto.Order;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+
+import java.time.Duration;
+import java.util.List;
+
+class FfaSessionTest {
+    @Test
+    @EnabledIfEnvironmentVariable(
+            named = "W22_TEST_SERVER",
+            matches = "http://127[.]0[.]0[.]1:[0-9]+")
+    void controlsArePrivateAndBothTransportsReachTheSimulation() throws Exception {
+        var client = new GameClient(System.getenv("W22_TEST_SERVER"));
+        var host = client.createMatch("ffa", false);
+        var other = client.connect(host.roomCode());
+        try {
+            host.startMatch();
+            var view = host.observe("base").arena();
+            assertEquals(1920, view.baseMaxHealth());
+            assertEquals(39, client.economy().size());
+            assertTrue(client.economy().get("regulator").unique());
+            assertTrue(view.piles().stream().anyMatch(p -> p.count() > 0 && p.top() != null));
+            assertTrue(view.systems().units().get("blue-scout").flare());
+            assertFalse(other.observe("base").arena().systems().units().containsKey("blue-scout"));
+            var compact = host.sideObservations(true);
+            assertTrue(compact.size() >= 2);
+            assertEquals(
+                    1, compact.stream().filter(g -> g.view().arena().systems() != null).count());
+            assertEquals(
+                    1, compact.stream().filter(g -> g.view().arena().workshop() != null).count());
+            assertEquals(1, compact.stream().map(g -> g.view().tick()).distinct().count());
+            var ids =
+                    compact.stream()
+                            .flatMap(g -> g.drones().stream())
+                            .map(d -> d.required("unitId").asText())
+                            .toList();
+            assertTrue(ids.contains("blue-scout"));
+            assertEquals(ids.size(), ids.stream().distinct().count());
+            assertTrue(
+                    host.sideObservations(false).stream()
+                            .allMatch(g -> g.view().arena().systems() != null));
+            assertEquals("FLARE_ACTIVE", host.units().flare("blue-scout").outcome());
+            try (var wave = host.waveOrders()) {
+                var receipts = new dev.w22ndc.demo.actions.OrderTracker(wave);
+                long id = wave.send("blue-scout", new Order.Simple("FLARE"));
+                assertEquals("NO_DECOY", receipts.await(id, Duration.ofSeconds(4)).outcome());
+                long job = wave.project(new Order.Project("FABRICATE", List.of("cpu")));
+                assertEquals(
+                        "UPGRADE_REQUIRED", receipts.await(job, Duration.ofSeconds(4)).outcome());
+                assertThrows(java.io.IOException.class, () -> wave.cancelWorkshop(job));
+            }
+            var workshop = host.workshop();
+            var id = workshop.recycle("unknown");
+            assertEquals("UPGRADE_REQUIRED", workshop.await(id, Duration.ofSeconds(4)).outcome());
+            assertThrows(W22ndcClient.ApiError.class, () -> workshop.cancel(id));
+        } finally {
+            try {
+                other.leave();
+            } finally {
+                host.leave();
+            }
+        }
+    }
+}

@@ -77,6 +77,7 @@ public final class W22ndcClient {
     public URI server() { return origin; }
     public JsonNode publicRooms() throws IOException, InterruptedException { return get("public/rooms", null); }
 
+    public JsonNode economy() throws IOException, InterruptedException { return get("public/ffa/economy", null); }
     public JsonNode roomMaps() throws IOException, InterruptedException { return get("public/maps", null); }
 
     public Room createCampaign(String mission, String roomName, String playerName) throws IOException, InterruptedException {
@@ -141,6 +142,10 @@ public final class W22ndcClient {
 
     public JsonNode locators(Room room) throws IOException, InterruptedException { return get("locators", room); }
 
+    public JsonNode observations(Room room, boolean compact) throws IOException, InterruptedException {
+        return get("locators/observations" + (compact ? "?compact=true" : ""), room);
+    }
+
     public JsonNode observe(Room room, String locatorId) throws IOException, InterruptedException {
         return get("locators/" + segment(locatorId), room);
     }
@@ -194,6 +199,11 @@ public final class W22ndcClient {
 
     public long workshopAction(Room room, ObjectNode action) throws IOException, InterruptedException {
         return receipt(post("workshop/actions", room, action));
+    }
+
+    public void cancelWorkshop(Room room,long orderId) throws IOException, InterruptedException {
+        if(orderId<=0) throw new IllegalArgumentException("Expected a positive receipt");
+        delete("workshop/actions/"+orderId,room);
     }
 
     public static ObjectNode object() { return JSON.createObjectNode(); }

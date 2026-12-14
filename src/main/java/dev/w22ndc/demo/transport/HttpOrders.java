@@ -35,4 +35,8 @@ public final class HttpOrders implements OrderGateway {
             return Optional.empty();
         }
     }
+    @Override public long project(Order.Project order) throws IOException,InterruptedException {
+        return api.workshopAction(room,encode(order));
+    }
+    @Override public void cancelWorkshop(long id) throws IOException,InterruptedException { api.cancelWorkshop(room,id); }
 }

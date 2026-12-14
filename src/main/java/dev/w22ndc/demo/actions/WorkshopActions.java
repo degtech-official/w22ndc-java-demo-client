@@ -18,4 +18,27 @@ public final class WorkshopActions {
     public OrderResult assemble(List<String> partIds) throws IOException, InterruptedException {
         return receipts.await(orders.workshop(new Order.Assemble(partIds)),Duration.ofSeconds(90));
     }
+    /** Returns the server receipt immediately. Use status or await when a line is blocked. */
+    public long submit(List<String> parts) throws IOException,InterruptedException {
+        return orders.workshop(new Order.Assemble(parts));
+    }
+    public long extend(List<String> ids) throws IOException,InterruptedException {
+        return orders.project(new Order.Project("EXTEND",ids));
+    }
+    public long installRecycler(List<String> ids) throws IOException,InterruptedException {
+        return orders.project(new Order.Project("INSTALL_RECYCLER",ids));
+    }
+    public long recycle(String id) throws IOException,InterruptedException {
+        return orders.project(new Order.Project("RECYCLE",List.of(id)));
+    }
+    public long fabricate(String kind) throws IOException,InterruptedException {
+        return orders.project(new Order.Project("FABRICATE",List.of(kind)));
+    }
+    public void cancel(long receipt) throws IOException,InterruptedException {orders.cancelWorkshop(receipt);}
+    public java.util.Optional<OrderResult> status(long receipt) throws IOException,InterruptedException {
+        return orders.result(receipt);
+    }
+    public OrderResult await(long receipt, Duration timeout) throws IOException,InterruptedException {
+        return receipts.await(receipt,timeout);
+    }
 }
