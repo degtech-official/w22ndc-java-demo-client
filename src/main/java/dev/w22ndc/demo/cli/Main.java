@@ -49,6 +49,16 @@ public final class Main {
         System.out.println("Observer code (JavaScript demo): " + room.observationCode());
     }
     private static void usage() {
-        System.out.println("Commands: campaign [server], join CODE [server], resume FILE [server], version|rooms|recon [server], --version");
+        System.out.println("W22NDC  /  Java  " + W22ndcClient.VERSION);
+        System.out.println("  campaign [server]       Start a campaign");
+        System.out.println("  join CODE [server]      Join a room");
+        System.out.println("  resume FILE [server]    Restore a session");
+        System.out.println("  recon [server]          Start the first mission");
+        System.out.println("  rooms [server]          List public rooms");
+        System.out.println("  version [server]        Show server information");
+        System.out.println("  --version               Print the JAR version");
+        System.out.println("  --help                  Show this screen");
+        System.out.println();
+        System.out.println("Watch a room at " + W22ndcClient.DEFAULT_SERVER + "/play/");
     }
 }
