@@ -23,7 +23,7 @@ class FfaSessionTest {
             host.startMatch();
             var view = host.observe("base").arena();
             assertEquals(1920, view.baseMaxHealth());
-            assertEquals(39, client.economy().size());
+            assertEquals(41, client.economy().size());
             assertTrue(client.economy().get("regulator").unique());
             assertTrue(view.piles().stream().anyMatch(p -> p.count() > 0 && p.top() != null));
             assertTrue(view.systems().units().get("blue-scout").flare());

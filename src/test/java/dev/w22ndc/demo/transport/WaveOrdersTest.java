@@ -26,6 +26,16 @@ class WaveOrdersTest {
         assertEquals(
                 List.of(32, 7L, "workshop", 36, List.of("cpu")),
                 WaveOrders.frame(7, "workshop", new Order.Project("FABRICATE", List.of("cpu"))));
+        assertEquals(List.of(32, 8L, "u", 24, java.util.Arrays.asList("v", null, "cell-x")),
+                WaveOrders.frame(8, "u", new Order.Patch("v", null, List.of("cell-x"))));
+        assertEquals(List.of(32, 11L, "u", 24, java.util.Arrays.asList("v", null, null, "cpu-a")),
+                WaveOrders.frame(11, "u", new Order.Patch("v", null, null, "cpu-a")));
+        assertEquals(List.of(32, 12L, "u", 24, List.of("v", 8, "donor", "motor-a")),
+                WaveOrders.frame(12, "u", new Order.Patch("v", 8, List.of("donor"), "motor-a")));
+        assertEquals(List.of(32, 9L, "u", 15, List.of("v","arm-x")),
+                WaveOrders.frame(9, "u", new Order.Focus("v", List.of("arm-x"))));
+        assertEquals(List.of(32, 10L, "u", 17, List.of("ammo-ap-1")),
+                WaveOrders.frame(10, "u", new Order.PartAction("REARM", List.of("ammo-ap-1"))));
         assertThrows(IllegalArgumentException.class, () -> new Order.Materials(null, -1, 50));
         assertThrows(
                 IllegalArgumentException.class, () -> new Order.Project("EXTEND", List.of("id")));

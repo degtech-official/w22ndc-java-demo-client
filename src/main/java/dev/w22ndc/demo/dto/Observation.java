@@ -44,14 +44,14 @@ public record Observation(
             Part top,
             List<Part> contents,
             Part inspectedTop,
-            String inspectedKind) {
+            String inspectedKind, Double frontRadians) {
         public Pile(
                 long id,
                 Point position,
                 double radiusMeters,
                 boolean canReach,
                 boolean canInteract) {
-            this(id, position, radiusMeters, canReach, canInteract, 0, null, null, null, null);
+            this(id, position, radiusMeters, canReach, canInteract, 0, null, null, null, null, null);
         }
     }
 
@@ -194,10 +194,12 @@ public record Observation(
             Long began,
             Long due,
             boolean spentDrop,
-            boolean armed) {}
+            boolean armed,
+            String relay,
+            Double linkFloor,
+            Hit lastHit) {}
 
-    public record Warning(
-            String type, Point position, long at, long end, double radius, boolean our) {}
+    public record Hit(long tick, int hull, int armor, Map<String, Integer> wear) {}
 
     public record RadarContact(
             String defense, String unit, Point at, Double altitude, long lockReady) {}
@@ -206,7 +208,6 @@ public record Observation(
             long time,
             Factory shop,
             Map<String, Equipment> units,
-            List<Warning> warnings,
             List<RadarContact> radar) {}
 
     public record ArenaContact(

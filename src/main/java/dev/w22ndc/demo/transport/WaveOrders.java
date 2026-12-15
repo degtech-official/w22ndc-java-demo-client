@@ -164,7 +164,16 @@ public final class WaveOrders extends SocketChannel implements OrderGateway {
             }
             case Order.Patch a -> {
                 args.add(a.targetUnitId());
-                if (a.points() != null) args.add(a.points());
+                if (a.points() != null || a.partIds() != null || a.targetPartId() != null) args.add(a.points());
+                if (a.partIds() != null) args.addAll(a.partIds());
+                if (a.targetPartId() != null) {
+                    if (a.partIds() == null) args.add(null);
+                    args.add(a.targetPartId());
+                }
+            }
+            case Order.Focus a -> {
+                args.add(a.targetUnitId());
+                args.addAll(a.partIds());
             }
             case Order.Repair a -> {
                 args.add(a.targetUnitId());

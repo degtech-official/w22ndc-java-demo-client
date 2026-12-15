@@ -89,8 +89,18 @@ public sealed interface Order {
         }
     }
 
-    record Patch(String targetUnitId, Integer points) implements Order {
+    record Focus(String targetUnitId, List<String> partIds) implements Order {
+        public Focus { partIds = one(partIds); }
+        public String type() { return "FIRE"; }
+    }
+
+    record Patch(String targetUnitId, Integer points, List<String> partIds, String targetPartId) implements Order {
+        public Patch(String targetUnitId, Integer points) { this(targetUnitId, points, null, null); }
+        public Patch(String targetUnitId, Integer points, List<String> donor) { this(targetUnitId, points, donor, null); }
         public Patch {
+            if (targetPartId != null && (targetPartId.isBlank() || targetPartId.length()>96))
+                throw new IllegalArgumentException("Invalid mounted part identifier");
+            if (partIds != null) partIds = one(partIds);
             if (points != null && (points < 1 || points > 1_000_000))
                 throw new IllegalArgumentException("Invalid repair amount");
         }

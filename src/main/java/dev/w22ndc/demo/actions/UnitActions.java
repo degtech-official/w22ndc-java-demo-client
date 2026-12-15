@@ -86,6 +86,18 @@ public final class UnitActions {
     public OrderResult patch(String id,String other,Integer points) throws IOException,InterruptedException {
         return execute(id,new Order.Patch(other,points));
     }
+    public OrderResult patchComponent(String id,String other,String mount,Integer points,String donor) throws IOException,InterruptedException {
+        return execute(id,new Order.Patch(other,points,donor == null ? null : List.of(donor),java.util.Objects.requireNonNull(mount)));
+    }
+    public OrderResult patch(String id,String other,Integer points,String donor) throws IOException,InterruptedException {
+        return execute(id,new Order.Patch(other,points,List.of(donor)));
+    }
+    public OrderResult focus(String id,String other,String component) throws IOException,InterruptedException {
+        return execute(id,new Order.Focus(other,List.of(component)));
+    }
+    public OrderResult rearm(String id,String magazine) throws IOException,InterruptedException {
+        return execute(id,new Order.PartAction("REARM",List.of(magazine)));
+    }
     public OrderResult swapCpu(String id,String target) throws IOException,InterruptedException {
         return execute(id,new Order.OnUnit("SWAP_CPU",target));
     }
