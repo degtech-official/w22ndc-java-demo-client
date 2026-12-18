@@ -44,7 +44,12 @@ public record Observation(
             Part top,
             List<Part> contents,
             Part inspectedTop,
-            String inspectedKind, Double frontRadians) {
+            String inspectedKind, Double frontRadians, String zone, Double groundMeters) {
+        public Pile(long id, Point position, double radiusMeters, boolean canReach, boolean canInteract,
+                int count, Part top, List<Part> contents, Part inspectedTop, String inspectedKind, Double frontRadians) {
+            this(id,position,radiusMeters,canReach,canInteract,count,top,contents,inspectedTop,
+                    inspectedKind,frontRadians,null,null);
+        }
         public Pile(
                 long id,
                 Point position,
@@ -204,11 +209,18 @@ public record Observation(
     public record RadarContact(
             String defense, String unit, Point at, Double altitude, long lockReady) {}
 
+    public record BatteryReading(double chargeWh, double capacityWh, boolean charging) {}
+
     public record Systems(
             long time,
             Factory shop,
             Map<String, Equipment> units,
-            List<RadarContact> radar) {}
+            List<RadarContact> radar,
+            Map<String, BatteryReading> batteries) {
+        public Systems {
+            batteries = batteries == null ? Map.of() : Map.copyOf(batteries);
+        }
+    }
 
     public record ArenaContact(
             String id, String team, boolean recoverable, Model model, Double headingRadians) {}

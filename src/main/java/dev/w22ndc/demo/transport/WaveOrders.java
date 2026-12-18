@@ -121,7 +121,9 @@ public final class WaveOrders extends SocketChannel implements OrderGateway {
                     case "HANDOFF" -> 22;
                     case "PASS_RAW" -> 23;
                     case "PATCH" -> 24;
+                    case "REFIT" -> 39;
                     case "SWAP_CPU" -> 25;
+                    case "BOARD_SWAP" -> 40;
                     case "FLARE" -> 26;
                     case "SERVICE" -> 27;
                     case "TOUCH" -> 28;
@@ -161,6 +163,11 @@ public final class WaveOrders extends SocketChannel implements OrderGateway {
                 if (a.targetUnitId() != null) args.add(a.targetUnitId());
                 args.add(a.metal());
                 args.add(a.electronics());
+            }
+            case Order.Refit a -> {
+                args.add(a.targetUnitId());
+                args.add(a.targetPartId());
+                args.add(a.partIds() == null ? null : a.partIds().getFirst());
             }
             case Order.Patch a -> {
                 args.add(a.targetUnitId());

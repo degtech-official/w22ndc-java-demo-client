@@ -10,6 +10,25 @@ import java.util.List;
 
 class WaveOrdersTest {
     @Test
+    void boardingIsAnExplicitChoice() {
+        assertEquals(List.of(32, 4L, "u", 25, List.of("v")),
+                WaveOrders.frame(4, "u", new Order.OnUnit("SWAP_CPU","v")));
+        assertEquals(List.of(32, 5L, "u", 40, List.of("v")),
+                WaveOrders.frame(5, "u", new Order.OnUnit("BOARD_SWAP","v")));
+    }
+
+    @Test
+    void refitKeepsNullPositionsAndBothSerials() {
+        assertEquals(List.of(32, 4L, "u", 39, List.of("v","old","new")),
+                WaveOrders.frame(4, "u", new Order.Refit("v","old",List.of("new"))));
+        assertEquals(List.of(32, 5L, "u", 39, java.util.Arrays.asList("v","old",null)),
+                WaveOrders.frame(5, "u", new Order.Refit("v","old",null)));
+        assertEquals(List.of(32, 6L, "u", 39, java.util.Arrays.asList("v",null,"new")),
+                WaveOrders.frame(6, "u", new Order.Refit("v",null,List.of("new"))));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> new Order.Refit("v",null,null));
+    }
+
+    @Test
     void partSerialCoordinatesAndQuantitiesSurviveEncoding() {
         assertEquals(
                 List.of(32, 3L, "u", 8, List.of(11L, "cpu-1")),

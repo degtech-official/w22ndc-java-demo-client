@@ -110,6 +110,19 @@ public sealed interface Order {
         }
     }
 
+    /** A mounted id removes, a cargo id installs, both together exchange parts. */
+    record Refit(String targetUnitId, String targetPartId, List<String> partIds) implements Order {
+        public Refit {
+            if (targetUnitId == null || targetUnitId.isBlank() || targetUnitId.length() > 96)
+                throw new IllegalArgumentException("Invalid unit identifier");
+            if (targetPartId != null && (targetPartId.isBlank() || targetPartId.length() > 96))
+                throw new IllegalArgumentException("Invalid mounted part identifier");
+            if (partIds != null) partIds = one(partIds);
+            else if (targetPartId == null) throw new IllegalArgumentException("Missing part identifier");
+        }
+        public String type() { return "REFIT"; }
+    }
+
     record Salvo(Point target) implements Order {
         public String type() {
             return "SALVO";
