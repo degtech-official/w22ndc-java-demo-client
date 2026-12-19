@@ -26,6 +26,13 @@ class FfaSessionTest {
             assertEquals(42, client.economy().size());
             assertTrue(client.economy().get("regulator").unique());
             assertTrue(view.piles().stream().anyMatch(p -> p.count() > 0 && p.top() != null));
+            var layout = view.workshop().layout();
+            assertEquals(33.2, layout.reserved().depthMeters(), 1.e-6);
+            assertEquals(1, layout.bays().size());
+            var first = view.systems().shop().lines().getFirst();
+            assertEquals(layout.bays().getFirst().exit(), first.exit());
+            assertEquals(view.workshop().exit(), first.exit());
+            assertTrue(first.blocking().isEmpty());
             assertTrue(view.systems().units().get("blue-scout").flare());
             assertFalse(other.observe("base").arena().systems().units().containsKey("blue-scout"));
             var compact = host.sideObservations(true);

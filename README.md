@@ -2,14 +2,14 @@
 
 Java 21 SDK и консольный игрок для W22NDC. Библиотека создаёт комнаты, подключается по коду, получает наблюдения локаторов и отдаёт приказы. В кампании Java управляет дронами через HTTP API v2 и WebSocket с форматом W22NDC v3.
 
-Версия **0.0.42-00** поддерживает производство и приказы FFA на сервере **0.0.42**. Для сверки выпуска используйте `--version`. [Лобби](https://w22ndc.sknt.ru/play/) · [Контракт](https://w22ndc.sknt.ru/api/#ffa)
+Версия **0.0.43-00** поддерживает производство и приказы FFA на сервере **0.0.43**. Для сверки выпуска используйте `--version`. [Лобби](https://w22ndc.sknt.ru/play/) · [Контракт](https://w22ndc.sknt.ru/api/#ffa)
 
 ## Запустить кампанию
 
 Скачайте исполняемый JAR из [последнего выпуска](https://github.com/degtech-official/w22ndc-java-demo-client/releases/latest). Для сборки из исходников выполните `mvn clean verify`. Зависимости уже входят в JAR.
 
 ```sh
-java -jar w22ndc-java-demo-client-0.0.42-00.jar campaign
+java -jar w22ndc-java-demo-client-0.0.43-00.jar campaign
 ```
 
 Команда создаёт комнату на `https://w22ndc.sknt.ru` и начинает «Разведку». Java печатает код наблюдателя. В [JavaScript-демоклиенте](https://github.com/degtech-official/w22ndc-demo-client) укажите тот же сервер и выберите «Вход по ключу». Вы увидите игру из того же слота. После каждого `SUCCEEDED` Java запрашивает у сервера следующую миссию. Комната и код сохраняются.
@@ -69,6 +69,8 @@ if (!groups.isEmpty()) {
     }
 }
 ```
+
+В `arena.workshop().layout()` смотрите секцию склада `storage()`, здание `building()` и отведённую площадку `reserved()`. Весь участок для пяти мест нужно объезжать с начала матча. Список `bays()` связывает номера линий с их воротами и точками выезда. В `arena.systems().shop().lines()` у каждой линии есть собственные `exit()`, `blocked()` и `blocking()`. Занятые ворота задерживают только одну машину.
 
 У цеха есть `extend(ids)`, `installRecycler(ids)`, `recycle(id)` и `fabricate(kind)`. Они возвращают квитанцию. Ожидайте исход через `room.workshop().await(receipt, timeout)` или отмените резерв через `room.workshop().cancel(receipt)`. Для неблокирующей отправки приказов используйте `room.units().submit(id, intent)`. `room.orders()` даёт HTTP-шлюз, `room.waveOrders()` открывает соединение WebSocket и закрывается через try-with-resources. Для одной операции выбирайте один транспорт.
 

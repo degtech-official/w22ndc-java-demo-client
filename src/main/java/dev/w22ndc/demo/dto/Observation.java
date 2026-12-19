@@ -99,6 +99,13 @@ public record Observation(
         }
     }
 
+    public record Footprint(Point center, double widthMeters, double depthMeters, double heightMeters) {}
+
+    public record Bay(int line, Point position, Point gate, Point exit) {}
+
+    public record WorkshopLayout(Footprint building, Footprint reserved, Footprint storage,
+            int facingX, int expansionY, double laneSpacingMeters, List<Bay> bays) {}
+
     public record Workshop(
             List<Part> stock,
             List<String> recipe,
@@ -106,7 +113,11 @@ public record Observation(
             int requiredPartCondition,
             Point position,
             Point exit,
-            List<String> docked) {
+            List<String> docked, WorkshopLayout layout) {
+        public Workshop(List<Part> stock, List<String> recipe, List<String> missing, int requiredPartCondition,
+                Point position, Point exit, List<String> docked) {
+            this(stock, recipe, missing, requiredPartCondition, position, exit, docked, null);
+        }
         public Workshop(List<Part> stock, List<String> recipe, List<String> missing, int requiredPartCondition) {
             this(stock, recipe, missing, requiredPartCondition, null, null, List.of());
         }
@@ -199,9 +210,20 @@ public record Observation(
             Point position,
             Point exit,
             List<String> docked,
-            List<String> blocking) {}
+            List<String> blocking,
+            WorkshopLayout layout) {
+        public ArenaWorkshop(List<Stock> stock, String tier, int requiredPartCondition, Point position, Point exit,
+                List<String> docked, List<String> blocking) {
+            this(stock, tier, requiredPartCondition, position, exit, docked, blocking, null);
+        }
+    }
 
-    public record AssemblyLine(int line, Long receipt, String job, Long ready, boolean blocked) {}
+    public record AssemblyLine(int line, Long receipt, String job, Long ready, boolean blocked,
+            Point exit, List<String> blocking) {
+        public AssemblyLine(int line, Long receipt, String job, Long ready, boolean blocked) {
+            this(line, receipt, job, ready, blocked, null, List.of());
+        }
+    }
 
     public record Factory(
             List<AssemblyLine> lines,
