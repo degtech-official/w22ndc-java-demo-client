@@ -39,10 +39,8 @@ public final class Main {
     }
     private static void play(GameRoom room) throws IOException, InterruptedException {
         observer(room);
-        try (var companion = new JsCompanion()) {
-            var completed = new CampaignPlayer(companion::invite).play(room,System.out::println);
-            System.out.println("Campaign complete: " + completed.size() + " missions");
-        }
+        var completed = new CampaignPlayer().play(room,System.out::println);
+        System.out.println("Campaign complete: " + completed.size() + " missions");
     }
     private static void observer(GameRoom room) {
         if (!room.controlCode().isBlank()) System.out.println("Same-side control code: " + room.controlCode());

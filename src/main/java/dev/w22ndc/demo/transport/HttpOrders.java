@@ -35,6 +35,16 @@ public final class HttpOrders implements OrderGateway {
             return Optional.empty();
         }
     }
+    @Override public boolean remove(String unitId,long receipt) throws IOException,InterruptedException {
+        try {
+            api.removeOrder(room,unitId,receipt);
+            return true;
+        } catch (W22ndcClient.ApiError e) {
+            // Completion can win the race with a request to stop an approach.
+            if (result(receipt).isPresent()) return false;
+            throw e;
+        }
+    }
     @Override public long project(Order.Project order) throws IOException,InterruptedException {
         return api.workshopAction(room,encode(order));
     }

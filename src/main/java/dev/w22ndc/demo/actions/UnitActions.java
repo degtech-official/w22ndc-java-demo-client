@@ -25,6 +25,41 @@ public final class UnitActions {
     public OrderResult move(String id, Point target, Double altitude) throws IOException, InterruptedException {
         return receipts.await(orders.send(id,new Order.Move(new Order.Target(target.x(),target.y(),altitude))),Duration.ofSeconds(120));
     }
+    /**
+     * Navigation may abandon one stalled ground waypoint. A raw move() still
+     * returns only the real server receipt and never reports a synthetic arrival.
+     */
+    boolean leg(String id, Point waypoint) throws IOException,InterruptedException {
+        long receipt=orders.send(id,new Order.Move(new Order.Target(waypoint.x(),waypoint.y(),null)));
+        long start=System.nanoTime(), progress=start, sample=start+Duration.ofSeconds(1).toNanos();
+        double remaining=Double.POSITIVE_INFINITY;
+        while (true) {
+            var result=orders.result(receipt);
+            if (result.isPresent()) {
+                var done=result.get();
+                if ("COLLISION".equals(done.outcome()) || "TRAILER_COLLISION".equals(done.outcome())) return false;
+                done.require("ARRIVED");
+                return true;
+            }
+            long now=System.nanoTime();
+            if (now>=sample) {
+                var unit=room.vehicle(id);
+                double distance=unit.position().distance(waypoint);
+                if (distance<remaining-.04) { remaining=distance; progress=now; }
+                if (unit.cargo()!=null && now-progress>Duration.ofSeconds(4).toNanos() && orders.remove(id,receipt)) {
+                    // When the trailer is resting near a bend, continue from
+                    // the measured pose. A distant obstacle needs a detour.
+                    return distance<=.56;
+                }
+                sample=now+Duration.ofMillis(380).toNanos();
+            }
+            if (now-start>Duration.ofSeconds(120).toNanos()) {
+                orders.remove(id,receipt);
+                throw new IOException("Timed out navigating to "+waypoint);
+            }
+            Thread.sleep(100);
+        }
+    }
     public void navigate(String id, Point target) throws IOException, InterruptedException { navigation.go(id, target); }
 
     /** Stops at the near edge of a visible pile, leaving clearance for its physical body. */

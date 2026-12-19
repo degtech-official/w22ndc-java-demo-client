@@ -1,6 +1,7 @@
 package dev.w22ndc.demo.campaign;
 
 import dev.w22ndc.demo.GameRoom;
+import java.time.Duration;
 import dev.w22ndc.demo.actions.ScoutActions;
 import dev.w22ndc.demo.dto.*;
 import dev.w22ndc.demo.dto.Observation.*;
@@ -20,7 +21,7 @@ public final class AssemblyStrategy implements MissionStrategy {
             .orElseThrow(() -> new IOException("No collector in contact")).id();
         var existing = room.vehicle(collector).cargo();
         if (!existing.parts().isEmpty() || !existing.wagons().isEmpty()) {
-            deliver(room,collector,first.center().position());
+            deliver(room,scout,collector,first.workshop());
             first = room.observe(scout).telemetry();
         }
         var search = new ScoutActions(room,scout);
@@ -38,7 +39,7 @@ public final class AssemblyStrategy implements MissionStrategy {
             collect(room,scout,collector,pile,contact.position());
             var cargo = room.vehicle(collector).cargo();
             if (!cargo.parts().isEmpty() || !cargo.wagons().isEmpty()) {
-                deliver(room,collector,current.center().position());
+                deliver(room,scout,collector,current.workshop());
             }
         }
         var shop = room.observe(scout).telemetry().workshop();
@@ -50,19 +51,48 @@ public final class AssemblyStrategy implements MissionStrategy {
         }
         var result = room.workshop().assemble(chosen);
         if ("PAD_BLOCKED".equals(result.outcome())) {
-            // Unloading can park the collector on the workshop's spawn pad.
-            var center = room.observe(scout).telemetry().center().position();
-            var current = room.vehicle(collector).position();
-            room.units().navigate(collector,center.offset(center.bearingTo(current)+Math.PI/2,11));
+            var exit = shop.exit();
+            if (exit == null) throw new IOException("Missing workshop exit in telemetry");
+            if (room.vehicle(collector).position().distance(exit) < 3)
+                room.units().navigate(collector, new Point(exit.x()+5, exit.y()+5));
+            if (room.vehicle(scout).position().distance(exit) < 3)
+                room.units().move(scout, new Point(exit.x()+6,exit.y()), null).require("ARRIVED");
             result = room.workshop().assemble(chosen);
         }
         result.require("ASSEMBLED");
     }
-    private static void deliver(GameRoom room, String collector, Point base) throws IOException, InterruptedException {
-        // A radial approach can fold the trailer against the workshop. Line up parallel to its south edge.
-        var lane = new Point(base.x()+14,base.y()+6.6);
-        room.units().navigate(collector,lane);
-        room.units().navigate(collector,new Point(base.x()+1, lane.y()));
+    private static void deliver(GameRoom room, String scout, String collector, Workshop shop) throws IOException, InterruptedException {
+        // Align the trailer outside the gate. The offset keeps the exit clear
+        // while the chassis remains inside the workshop's service radius.
+        if (shop.exit() == null || shop.position() == null) throw new IOException("Missing workshop geometry");
+        var gate = shop.exit();
+        var direction = shop.position().bearingTo(gate);
+        var lane = gate.offset(direction + Math.PI/2, 4);
+        room.units().navigate(collector, lane.offset(direction, 8));
+        // A heavy trailer may settle short of a precise waypoint. The server
+        // exposes the actual service area. Stop only our own approach order.
+        var target = lane.offset(direction, .85);
+        var orders = room.orders();
+        long receipt = orders.send(collector,new Order.Move(new Order.Target(target.x(),target.y(),null)));
+        long start = System.nanoTime();
+        while (true) {
+            var result = orders.result(receipt);
+            if (result.isPresent()) {
+                result.get().require("ARRIVED");
+                break;
+            }
+            var view = room.observe(scout).telemetry().workshop();
+            if (view.docked()!=null && view.docked().contains(collector)) {
+                if (orders.remove(collector,receipt)) break;
+                // The move may have completed while we were reading telemetry.
+                continue;
+            }
+            if (System.nanoTime()-start>Duration.ofSeconds(30).toNanos()) {
+                orders.remove(collector,receipt);
+                throw new IOException("Unable to reach the workshop service area");
+            }
+            Thread.sleep(150);
+        }
         room.units().unload(collector).require("DONE");
     }
     private static boolean fits(Part part,String type,int threshold) {
@@ -102,7 +132,20 @@ public final class AssemblyStrategy implements MissionStrategy {
                 if (part == null) throw new IOException("TAKE completed without cargo telemetry");
             }
             if (needed.contains(part.type()) && fits(part,part.type(),view.workshop().requiredPartCondition())) {
-                if (part.towOnly() || cargo.areaM2()+part.areaM2()>cargo.capacityM2()) actions.hitch(unit).require("DONE");
+                if (part.towOnly() || cargo.areaM2()+part.areaM2()>cargo.capacityM2()) {
+                    var attached = actions.hitch(unit);
+                    // The preceding pile or discarded parts can occupy the space behind us.
+                    // A first trailer follows the chassis, later ones follow the last wagon.
+                    if ("HITCH_BLOCKED".equals(attached.outcome()) && cargo.wagons().isEmpty()) {
+                        double towards = room.vehicle(unit).position().bearingTo(source);
+                        for (double offset : new double[]{-.55,.55,-1.1,1.1,-1.75,1.75,-2.35,2.35}) {
+                            actions.turn(unit,towards+offset).require("DONE");
+                            attached = actions.hitch(unit);
+                            if (!"HITCH_BLOCKED".equals(attached.outcome())) break;
+                        }
+                    }
+                    attached.require("DONE");
+                }
                 else actions.load(unit).require("DONE");
             } else {
                 double towards = room.vehicle(unit).position().bearingTo(source);

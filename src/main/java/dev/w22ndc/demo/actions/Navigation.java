@@ -81,16 +81,14 @@ final class Navigation {
         for (int attempt=0; attempt<4; attempt++) {
             boolean blocked = false;
             for (var stop : route(start,target,walls)) {
-                var result = units.move(id,stop,null);
-                if ("ARRIVED".equals(result.outcome())) continue;
-                if (!Set.of("COLLISION","TRAILER_COLLISION").contains(result.outcome())) result.require("ARRIVED");
+                if (units.leg(id,stop)) continue;
                 var hit = room.vehicle(id).position();
                 double heading = hit.bearingTo(stop);
                 boolean escaped = false;
                 for (double offset : new double[]{Math.PI/2,-Math.PI/2,Math.PI}) {
                     var side = hit.offset(heading+offset,4+attempt*2);
                     if (side.x()<=0 || side.y()<=0) continue;
-                    if ("ARRIVED".equals(units.move(id,side,null).outcome())) { start=side; escaped=true; break; }
+                    if (units.leg(id,side)) { start=room.vehicle(id).position(); escaped=true; break; }
                 }
                 if (!escaped) throw new IOException("Unit " + id + " blocked at " + hit);
                 blocked=true;

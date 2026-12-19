@@ -19,10 +19,7 @@ public record Observation(
         }
     }
 
-    public record Locator(String id, Point position, double altitudeMeters, Camera camera) {}
-
-    public record Camera(
-            boolean targetInFrame, boolean photoCaptured, int videoTicks, int requiredVideoTicks) {}
+    public record Locator(String id, Point position, double altitudeMeters) {}
 
     public record Contact(
             String id,
@@ -80,7 +77,20 @@ public record Observation(
             List<Part> parts,
             List<Wagon> wagons) {}
 
-    public record Weapon(double rangeMeters, int rounds) {}
+    public record Weapon(double rangeMeters, int rounds, Double weaponHeadingRadians,
+                         Double weaponElevationRadians, Long lastShotTick) {
+        public Weapon(double rangeMeters, int rounds) {
+            this(rangeMeters, rounds, null, null, null);
+        }
+    }
+
+    public record Active(long id, String type) {}
+
+    public record OrderView(Active active, int pending, List<Active> running) {
+        public OrderView {
+            if (running == null) running = active == null ? List.of() : List.of(active);
+        }
+    }
 
     public record Vehicle(
             String id, Point position, double altitudeMeters, Cargo cargo, Weapon weapon) {
@@ -93,7 +103,14 @@ public record Observation(
             List<Part> stock,
             List<String> recipe,
             List<String> missing,
-            int requiredPartCondition) {}
+            int requiredPartCondition,
+            Point position,
+            Point exit,
+            List<String> docked) {
+        public Workshop(List<Part> stock, List<String> recipe, List<String> missing, int requiredPartCondition) {
+            this(stock, recipe, missing, requiredPartCondition, null, null, List.of());
+        }
+    }
 
     public record Recovery(Point pad, double rangeMeters, boolean canRepair, List<Part> spares) {}
 
@@ -105,7 +122,8 @@ public record Observation(
             Map<String, Vehicle> ground,
             List<Pile> nearbyPiles,
             Workshop workshop,
-            Recovery recovery) {}
+            Recovery recovery,
+            OrderView orders) {}
 
     /** PvP transmits cargo as a list and advertises orders on each arena unit. */
     public record Model(boolean xsHull, boolean battery, List<String> parts) {}
@@ -123,7 +141,18 @@ public record Observation(
             Integer rounds,
             Model model,
             Long activeOrderId,
-            double massKg) {
+            double massKg,
+            List<Long> activeOrderIds,
+            Double headingRadians,
+            Double weaponHeadingRadians,
+            Double weaponElevationRadians,
+            Long lastShotTick) {
+        public ArenaUnit {
+            if (activeOrderIds == null) {
+                activeOrderIds = activeOrderId == null ? List.of() : List.of(activeOrderId);
+            }
+        }
+
         public ArenaUnit(
                 String id,
                 Point position,
@@ -143,7 +172,12 @@ public record Observation(
                     null,
                     null,
                     null,
-                    0);
+                    0,
+                    List.of(),
+                    null,
+                    null,
+                    null,
+                    null);
         }
 
         public Vehicle vehicle() {
@@ -223,7 +257,8 @@ public record Observation(
     }
 
     public record ArenaContact(
-            String id, String team, boolean recoverable, Model model, Double headingRadians) {}
+            String id, String team, boolean recoverable, Model model, Double headingRadians,
+            Double weaponHeadingRadians, Double weaponElevationRadians, Long lastShotTick) {}
 
     public record Arena(
             List<ArenaUnit> units,

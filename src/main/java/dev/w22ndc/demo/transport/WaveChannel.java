@@ -12,7 +12,12 @@ import java.util.concurrent.*;
 /** WaveSpeedlink v3 text. Reads full snapshots and ordered deltas into positions in metres. */
 public final class WaveChannel extends SocketChannel {
     public record Position(double x, double y, double z) {}
-    public record Frame(long tick, int tickHz, Position self, Position target, String phase) {}
+    public record Aim(double weaponHeadingRadians, double weaponElevationRadians, Long lastShotTick) {}
+    public record Frame(long tick, int tickHz, Position self, Position target, String phase, Aim aim) {
+        public Frame(long tick, int tickHz, Position self, Position target, String phase) {
+            this(tick, tickHz, self, target, phase, null);
+        }
+    }
     private final StringBuilder fragments = new StringBuilder();
     private final BlockingQueue<JsonNode> packets = new ArrayBlockingQueue<>(128);
     private final Map<Integer, Map<Integer,JsonNode>> groups = new HashMap<>();
@@ -55,7 +60,7 @@ public final class WaveChannel extends SocketChannel {
             switch (p.path(0).asInt()) {
                 case 2 -> {
                     tickHz = p.get(3).asInt();
-                    send(JSON.writeValueAsString(List.of(3,++request,unit,1,67,20)));
+                    send(JSON.writeValueAsString(List.of(3,++request,unit,1,195,20)));
                 }
                 case 4 -> { stream = p.get(2).asInt(); linked = true; }
                 case 64 -> {
@@ -93,7 +98,17 @@ public final class WaveChannel extends SocketChannel {
             for (var row : change.get(1)) rows.put(row.get(0).asInt(), row);
         }
     }
-    private Frame frame(long tick) { return new Frame(tick,tickHz,position(1,1),position(2,2),"RUNNING"); }
+    private Frame frame(long tick) {
+        var weapons = groups.get(128);
+        Aim aim = null;
+        if (linked && weapons != null && !weapons.isEmpty()) {
+            var row = weapons.values().iterator().next();
+            long fired = row.get(3).asLong();
+            aim = new Aim(row.get(1).asLong()/1_000_000d, row.get(2).asLong()/1_000_000d,
+                    fired < 0 ? null : fired);
+        }
+        return new Frame(tick, tickHz, position(1,1), position(2,2), "RUNNING", aim);
+    }
     private Position position(int group, int offset) {
         var rows = groups.get(group);
         if (!linked || rows == null || rows.isEmpty()) return null;

@@ -3,6 +3,7 @@ package dev.w22ndc.demo;
 import com.sun.net.httpserver.*;
 import com.fasterxml.jackson.databind.*;
 import dev.w22ndc.demo.campaign.*;
+import dev.w22ndc.demo.dto.Observation;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
@@ -86,6 +87,25 @@ class GameClientTest {
         }
     }
 
+    @Test void readsEachRunningOrderAndTheLastConfirmedShot() throws Exception {
+        var view = json.readValue("""
+            {"arena":{"units":[{"id":"gun","activeOrderId":4,"activeOrderIds":[4,8],
+            "headingRadians":0.2,"weaponHeadingRadians":-2.1,"weaponElevationRadians":0.3,"lastShotTick":108},
+            {"id":"old","activeOrderId":2}]},"telemetry":{"orders":{"active":{"id":4,"type":"GO"},
+            "running":[{"id":4,"type":"GO"},{"id":8,"type":"FIRE"}]}}}
+            """, Observation.class);
+        var gun = view.arena().units().getFirst();
+        assertEquals(0.2, gun.headingRadians());
+        assertEquals(-2.1, gun.weaponHeadingRadians());
+        assertEquals(0.3, gun.weaponElevationRadians());
+        assertEquals(108L, gun.lastShotTick());
+        assertEquals(List.of(4L,8L), gun.activeOrderIds());
+        assertEquals("FIRE", view.telemetry().orders().running().getLast().type());
+        var old = view.arena().units().getLast();
+        assertEquals(List.of(2L), old.activeOrderIds());
+        assertNull(old.lastShotTick());
+    }
+
     @Test void joinsWithExplicitRequestIdAndMovesByVisibleIds() throws Exception {
         var requestId = UUID.randomUUID();
         var room = client.connect(" example2 ",requestId);
@@ -119,27 +139,27 @@ class GameClientTest {
         assertEquals(1,Collections.frequency(calls,"campaign/advance"));
     }
     @Test void peerReceivesSameMembershipAndPrivateAccessStaysOutOfNormalMessages() throws Exception {
-        var room=client.createCampaign("camera-training");
+        var room=client.createCampaign("recovery");
         var out=new ByteArrayOutputStream();
-        room.writePlayerAccess(out,"camera-training");
+        room.writePlayerAccess(out,"recovery");
         var exported=json.readTree(out.toByteArray());
         assertEquals(ID.toString(),exported.path("gameId").asText());
         assertEquals("PLAYER",exported.path("role").asText());
-        assertEquals("camera-training",exported.path("mission").asText());
+        assertEquals("recovery",exported.path("mission").asText());
         assertEquals(room.id(),client.resume(new ByteArrayInputStream(out.toByteArray())).id());
         assertThrows(IOException.class,() -> new GameClient("https://example.test")
             .resume(new ByteArrayInputStream(out.toByteArray())));
         assertFalse(room.toString().contains("test-only"));
     }
-    @Test void cameraIsCompletedExternallyInTheSameRoom() throws Exception {
-        mission = "camera-training";
+    @Test void finalMissionIsHandledInTheSameRoom() throws Exception {
+        mission = "recovery";
         var room = client.createCampaign(mission);
-        var player = new CampaignPlayer(sameRoom -> {
-            assertEquals(room.id(),sameRoom.id());
+        var player = new CampaignPlayer(Map.of(mission, sameRoom -> {
+            assertEquals(room.id(), sameRoom.id());
             assertFalse(calls.contains("campaign/advance"));
             phase = "SUCCEEDED";
-        });
-        assertEquals(List.of(mission),player.play(room,msg -> {}));
-        assertTrue(calls.stream().noneMatch(path -> path.startsWith("camera/")));
+        }));
+        assertEquals(List.of(mission), player.play(room, msg -> {}));
+        assertEquals(1, Collections.frequency(calls, "campaign/advance"));
     }
 }

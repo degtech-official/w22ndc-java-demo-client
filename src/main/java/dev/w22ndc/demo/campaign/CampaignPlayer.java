@@ -9,12 +9,9 @@ import java.util.function.Consumer;
 public final class CampaignPlayer {
     private final Map<String,MissionStrategy> strategies;
     public CampaignPlayer() {
-        this(room -> {});
-    }
-    public CampaignPlayer(CameraStrategy.Companion companion) {
         this(Map.of("recon",new ReconStrategy(),"assembly",new AssemblyStrategy(1),
             "training-range",new RangeStrategy(),"wave-speedlink",new PursuitStrategy(),
-            "part-condition",new AssemblyStrategy(3),"camera-training",new CameraStrategy(companion),"recovery",new RecoveryStrategy()));
+            "part-condition",new AssemblyStrategy(3),"recovery",new RecoveryStrategy()));
     }
     public CampaignPlayer(Map<String,MissionStrategy> strategies) { this.strategies = Map.copyOf(strategies); }
 
