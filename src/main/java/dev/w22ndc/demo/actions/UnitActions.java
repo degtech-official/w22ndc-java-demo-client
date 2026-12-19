@@ -101,6 +101,10 @@ public final class UnitActions {
     public OrderResult rearm(String id,String magazine) throws IOException,InterruptedException {
         return execute(id,new Order.PartAction("REARM",List.of(magazine)));
     }
+    /** The supplier uses its manipulator to install one carried magazine on a stopped ally. */
+    public OrderResult rearm(String supplier,String ally,String magazine) throws IOException,InterruptedException {
+        return execute(supplier,new Order.RearmAlly(ally,List.of(magazine)));
+    }
     /** Jump from contact onto an enemy ground chassis and replace its processor. */
     public OrderResult boardSwap(String id,String target) throws IOException,InterruptedException {
         return execute(id,new Order.OnUnit("BOARD_SWAP",target));

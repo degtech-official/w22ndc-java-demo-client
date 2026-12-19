@@ -73,6 +73,17 @@ public sealed interface Order {
         }
     }
 
+    /** Replace a spent magazine on another friendly drone, using the carrier's own cargo. */
+    record RearmAlly(String targetUnitId, List<String> partIds) implements Order {
+        public RearmAlly {
+            if (targetUnitId == null || targetUnitId.isBlank() || targetUnitId.length() > 96)
+                throw new IllegalArgumentException("Invalid unit identifier");
+            partIds = one(partIds);
+        }
+
+        public String type() { return "REARM"; }
+    }
+
     record Materials(String targetUnitId, int metal, int electronics) implements Order {
         public Materials {
             if (metal < 0

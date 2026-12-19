@@ -186,6 +186,10 @@ public final class WaveOrders extends SocketChannel implements OrderGateway {
                 args.add(a.targetUnitId());
                 args.addAll(a.partIds());
             }
+            case Order.RearmAlly a -> {
+                args.add(a.targetUnitId());
+                args.addAll(a.partIds());
+            }
             case Order.Handoff a -> {
                 args.add(a.targetUnitId());
                 args.addAll(a.partIds());

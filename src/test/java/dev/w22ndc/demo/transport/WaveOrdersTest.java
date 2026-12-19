@@ -55,6 +55,10 @@ class WaveOrdersTest {
                 WaveOrders.frame(9, "u", new Order.Focus("v", List.of("arm-x"))));
         assertEquals(List.of(32, 10L, "u", 17, List.of("ammo-ap-1")),
                 WaveOrders.frame(10, "u", new Order.PartAction("REARM", List.of("ammo-ap-1"))));
+        assertEquals(List.of(32, 13L, "carrier", 17, List.of("ally", "ammo-2")),
+                WaveOrders.frame(13, "carrier", new Order.RearmAlly("ally", List.of("ammo-2"))));
+        assertThrows(IllegalArgumentException.class, () -> new Order.RearmAlly(" ", List.of("ammo-2")));
+        assertThrows(IllegalArgumentException.class, () -> new Order.RearmAlly("v", List.of()));
         assertThrows(IllegalArgumentException.class, () -> new Order.Materials(null, -1, 50));
         assertThrows(
                 IllegalArgumentException.class, () -> new Order.Project("EXTEND", List.of("id")));

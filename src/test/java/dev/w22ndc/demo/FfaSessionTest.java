@@ -46,10 +46,14 @@ class FfaSessionTest {
                     host.sideObservations(false).stream()
                             .allMatch(g -> g.view().arena().systems() != null));
             assertEquals("FLARE_ACTIVE", host.units().flare("blue-scout").outcome());
+            assertEquals("TARGET_LOST",
+                    host.units().rearm("blue-collector","no-such-unit","mag").outcome());
             try (var wave = host.waveOrders()) {
                 var receipts = new dev.w22ndc.demo.actions.OrderTracker(wave);
                 long id = wave.send("blue-scout", new Order.Simple("FLARE"));
                 assertEquals("NO_DECOY", receipts.await(id, Duration.ofSeconds(4)).outcome());
+                long delivery = wave.send("blue-collector", new Order.RearmAlly("no-such-unit", List.of("mag")));
+                assertEquals("TARGET_LOST", receipts.await(delivery, Duration.ofSeconds(4)).outcome());
                 long job = wave.project(new Order.Project("FABRICATE", List.of("cpu")));
                 assertEquals(
                         "UPGRADE_REQUIRED", receipts.await(job, Duration.ofSeconds(4)).outcome());
