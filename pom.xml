@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>dev.w22ndc</groupId>
   <artifactId>w22ndc-java-demo-client</artifactId>
-  <version>0.0.43-00</version>
+  <version>0.0.44-00</version>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

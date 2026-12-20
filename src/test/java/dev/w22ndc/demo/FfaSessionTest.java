@@ -27,7 +27,15 @@ class FfaSessionTest {
             assertTrue(client.economy().get("regulator").unique());
             assertTrue(view.piles().stream().anyMatch(p -> p.count() > 0 && p.top() != null));
             var layout = view.workshop().layout();
-            assertEquals(33.2, layout.reserved().depthMeters(), 1.e-6);
+            assertEquals(33.2, layout.reserved().widthMeters(), 1.e-6);
+            assertEquals(16, layout.reserved().depthMeters(), 1.e-6);
+            assertEquals(0, layout.facingX());
+            assertEquals(0, layout.expansionY());
+            assertEquals(1, Math.abs(layout.expansionX()));
+            assertEquals(1, Math.abs(layout.facingY()));
+            var bay = layout.bays().getFirst();
+            assertEquals(bay.position().x(), bay.exit().x(), 1.e-6);
+            assertEquals(bay.gate().y() + 2.5 * layout.facingY(), bay.exit().y(), 1.e-6);
             assertEquals(1, layout.bays().size());
             var first = view.systems().shop().lines().getFirst();
             assertEquals(layout.bays().getFirst().exit(), first.exit());

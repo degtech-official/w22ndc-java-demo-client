@@ -104,7 +104,7 @@ public record Observation(
     public record Bay(int line, Point position, Point gate, Point exit) {}
 
     public record WorkshopLayout(Footprint building, Footprint reserved, Footprint storage,
-            int facingX, int expansionY, double laneSpacingMeters, List<Bay> bays) {}
+            int facingX, int facingY, int expansionX, int expansionY, double laneSpacingMeters, List<Bay> bays) {}
 
     public record Workshop(
             List<Part> stock,
