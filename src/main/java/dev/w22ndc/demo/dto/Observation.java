@@ -41,11 +41,11 @@ public record Observation(
             Part top,
             List<Part> contents,
             Part inspectedTop,
-            String inspectedKind, Double frontRadians, String zone, Double groundMeters) {
+            String inspectedKind, Double frontRadians, String zone, Double groundMeters, Double cartHeadingRadians) {
         public Pile(long id, Point position, double radiusMeters, boolean canReach, boolean canInteract,
                 int count, Part top, List<Part> contents, Part inspectedTop, String inspectedKind, Double frontRadians) {
             this(id,position,radiusMeters,canReach,canInteract,count,top,contents,inspectedTop,
-                    inspectedKind,frontRadians,null,null);
+                    inspectedKind,frontRadians,null,null,null);
         }
         public Pile(
                 long id,
@@ -68,7 +68,9 @@ public record Observation(
             String hullClass,
             double massKg) {}
 
-    public record Wagon(Part part) {}
+    public record Wagon(Part part, Point position, Double radiusMeters) {
+        public Wagon(Part part) { this(part, null, null); }
+    }
 
     public record Cargo(
             Part heldPart,
@@ -106,6 +108,17 @@ public record Observation(
     public record WorkshopLayout(Footprint building, Footprint reserved, Footprint storage,
             int facingX, int facingY, int expansionX, int expansionY, double laneSpacingMeters, List<Bay> bays) {}
 
+    public record Visit(int berth, String source, long ticket) {}
+
+    public record Cart(Visit owner, Point position, double headingRadians, Part part, long sinceTick) {}
+
+    public record Flight(int carrier, Visit owner, String kind, String cartId, Point pad, Point position,
+                         double headingRadians, long startedTick, long pickupTick, long arrivalTick,
+                         List<Part> items, Raw raw) {}
+
+    public record Reception(int carriers, int freeBerths, double receivingRadiusMeters, double carrierRadiusMeters,
+                            List<Visit> visitors, List<Cart> parked, List<Flight> flights) {}
+
     public record Workshop(
             List<Part> stock,
             List<String> recipe,
@@ -113,10 +126,10 @@ public record Observation(
             int requiredPartCondition,
             Point position,
             Point exit,
-            List<String> docked, WorkshopLayout layout) {
+            List<String> docked, WorkshopLayout layout, Reception reception) {
         public Workshop(List<Part> stock, List<String> recipe, List<String> missing, int requiredPartCondition,
                 Point position, Point exit, List<String> docked) {
-            this(stock, recipe, missing, requiredPartCondition, position, exit, docked, null);
+            this(stock, recipe, missing, requiredPartCondition, position, exit, docked, null, null);
         }
         public Workshop(List<Part> stock, List<String> recipe, List<String> missing, int requiredPartCondition) {
             this(stock, recipe, missing, requiredPartCondition, null, null, List.of());
@@ -157,8 +170,9 @@ public record Observation(
             Double headingRadians,
             Double weaponHeadingRadians,
             Double weaponElevationRadians,
-            Long lastShotTick) {
+            Long lastShotTick, List<Point> towPositions) {
         public ArenaUnit {
+            towPositions = towPositions == null ? List.of() : List.copyOf(towPositions);
             if (activeOrderIds == null) {
                 activeOrderIds = activeOrderId == null ? List.of() : List.of(activeOrderId);
             }
@@ -188,7 +202,8 @@ public record Observation(
                     null,
                     null,
                     null,
-                    null);
+                    null,
+                    List.of());
         }
 
         public Vehicle vehicle() {
@@ -211,10 +226,10 @@ public record Observation(
             Point exit,
             List<String> docked,
             List<String> blocking,
-            WorkshopLayout layout) {
+            WorkshopLayout layout, Reception reception) {
         public ArenaWorkshop(List<Stock> stock, String tier, int requiredPartCondition, Point position, Point exit,
                 List<String> docked, List<String> blocking) {
-            this(stock, tier, requiredPartCondition, position, exit, docked, blocking, null);
+            this(stock, tier, requiredPartCondition, position, exit, docked, blocking, null, null);
         }
     }
 

@@ -103,6 +103,7 @@ public final class UnitActions {
         return execute(id,new Order.PartAction("DROP_CARGO",List.of(partId)));
     }
     public OrderResult detach(String id) throws IOException,InterruptedException {return simple(id,"DETACH");}
+    public OrderResult detachTrain(String id) throws IOException,InterruptedException {return simple(id,"DETACH_TRAIN");}
     public OrderResult disassemble(String id) throws IOException,InterruptedException {return simple(id,"DISASSEMBLE");}
     public OrderResult rearm(String id) throws IOException,InterruptedException {return simple(id,"REARM");}
     public OrderResult loadPart(String id,String item) throws IOException,InterruptedException {

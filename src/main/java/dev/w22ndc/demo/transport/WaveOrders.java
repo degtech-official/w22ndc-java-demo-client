@@ -110,6 +110,7 @@ public final class WaveOrders extends SocketChannel implements OrderGateway {
                     case "PUT_GROUND" -> 10;
                     case "HITCH" -> 11;
                     case "DETACH" -> 12;
+                    case "DETACH_TRAIN" -> 41;
                     case "UNLOAD" -> 13;
                     case "FIRE" -> 15;
                     case "REPAIR" -> 16;

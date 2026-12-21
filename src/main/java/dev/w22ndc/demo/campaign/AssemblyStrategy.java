@@ -25,12 +25,12 @@ public final class AssemblyStrategy implements MissionStrategy {
             first = room.observe(scout).telemetry();
         }
         var search = new ScoutActions(room,scout);
-        var sources = missing(first.workshop(),null).isEmpty() ? List.<Contact>of() :
+        var sources = toCollect(first.workshop(),null).isEmpty() ? List.<Contact>of() :
             search.discover(c -> "PILE".equals(c.kind()),pileCount);
         if (!sources.isEmpty()) room.report(scout);
         for (var contact : sources) {
             var current = room.observe(scout).telemetry();
-            if (missing(current.workshop(),null).isEmpty()) break;
+            if (toCollect(current.workshop(),null).isEmpty()) break;
             long pile = Long.parseLong(contact.id().substring("pile:".length()));
             // The scout can remember a pile after it has left the current field of view.
             if (room.visiblePiles().stream().noneMatch(p -> p.id()==pile))
@@ -42,7 +42,7 @@ public final class AssemblyStrategy implements MissionStrategy {
                 deliver(room,scout,collector,current.workshop());
             }
         }
-        var shop = room.observe(scout).telemetry().workshop();
+        var shop = awaitDeliveries(room, scout, collector);
         var chosen = new ArrayList<String>();
         for (var type : shop.recipe()) {
             var part = shop.stock().stream().filter(p -> fits(p,type,shop.requiredPartCondition()) && !chosen.contains(p.id()))
@@ -95,13 +95,37 @@ public final class AssemblyStrategy implements MissionStrategy {
         }
         room.units().unload(collector).require("DONE");
     }
+    // The tractor can work immediately after DONE. Only the final assembly
+    // depends on the arrival of the last required serial number.
+    private static Workshop awaitDeliveries(GameRoom room, String scout, String collector)
+            throws IOException, InterruptedException {
+        var deadline = System.nanoTime() + Duration.ofSeconds(45).toNanos();
+        while (true) {
+            var shop = room.observe(scout).telemetry().workshop();
+            var yard = shop.reception();
+            if (missing(shop, null, false).isEmpty() || yard == null
+                    || yard.flights().stream().noneMatch(f -> collector.equals(f.owner().source()))
+                    && yard.parked().stream().noneMatch(c -> collector.equals(c.owner().source()))) return shop;
+            if (System.nanoTime() >= deadline) throw new IOException("Workshop delivery did not finish");
+            Thread.sleep(150);
+        }
+    }
+
     private static boolean fits(Part part,String type,int threshold) {
         // A flight recipe needs a hull the collected flight engine can lift.
         return type.equals(part.type()) && part.condition() >= threshold && (!"HULL".equals(type) ||
             "XS".equals(part.hullClass()) || "S".equals(part.hullClass()) || part.hullClass()==null && part.massKg()<=30);
     }
-    private static List<String> missing(Workshop shop, Cargo cargo) {
+    private static List<String> toCollect(Workshop shop, Cargo cargo) {
+        return missing(shop, cargo, true);
+    }
+
+    private static List<String> missing(Workshop shop, Cargo cargo, boolean includeInbound) {
         var parts = new ArrayList<>(shop.stock());
+        if (includeInbound && shop.reception() != null) {
+            shop.reception().parked().forEach(c -> parts.add(c.part()));
+            shop.reception().flights().forEach(f -> parts.addAll(f.items()));
+        }
         if (cargo != null) {
             parts.addAll(cargo.parts());
             cargo.wagons().forEach(w -> parts.add(w.part()));
@@ -119,7 +143,7 @@ public final class AssemblyStrategy implements MissionStrategy {
         for (int i=0; i<100; i++) {
             var view = room.observe(scout).telemetry();
             var cargo = room.vehicle(unit).cargo();
-            var needed = missing(view.workshop(),cargo);
+            var needed = toCollect(view.workshop(),cargo);
             if (needed.isEmpty()) return;
             if (room.visiblePiles().stream().noneMatch(p -> p.id()==pile)) return;
             var part = cargo.heldPart();
