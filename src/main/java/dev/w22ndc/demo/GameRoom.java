@@ -40,6 +40,55 @@ public final class GameRoom implements dev.w22ndc.demo.api.PlayerView {
     public UnitActions units() { return actions; }
     public WorkshopActions workshop() { return workshop; }
     public void leave() throws IOException, InterruptedException { api.leaveRoom(membership); }
+
+    public record Commander(UUID id, String name, boolean self, boolean online, int reconnectSeconds, boolean agrees) {}
+    public record Directive(long sequence, UUID commanderId, String name, String unitId, String action, Long orderId) {}
+    public record Crew(List<Commander> commanders, List<Directive> orders, int votes, int required, int voteSeconds) {}
+    public record Ballot(String surrender, int votes, int required, int voteSeconds) {}
+
+    /** Only the caller's own side is included. Campaign rooms have no PvP crew. */
+    public Optional<Crew> crew() throws IOException, InterruptedException {
+        var value = slots().get("crew");
+        return value == null || value.isNull() ? Optional.empty() : Optional.of(JSON.treeToValue(value, Crew.class));
+    }
+
+    public JsonNode slots() throws IOException, InterruptedException { return api.slots(membership); }
+
+    public Ballot voteSurrender(boolean agree) throws IOException, InterruptedException {
+        var value = api.voteSurrender(membership, agree);
+        if (value.isEmpty()) return new Ballot(agree ? "APPROVED" : "WITHDRAWN", 0, 0, 0);
+        return JSON.treeToValue(value, Ballot.class);
+    }
+
+    public interface Presence extends AutoCloseable {
+        @Override void close();
+    }
+
+    /** Keeps one active PvP membership online between player actions. Closing stops
+     * the signal, leaving the server's normal reconnection window open. */
+    public Presence keepConnected() throws IOException, InterruptedException {
+        if (crew().stream().flatMap(c -> c.commanders().stream()).noneMatch(Commander::self)) {
+            throw new IllegalStateException("Only a PvP commander has a connection timeout");
+        }
+        var thread = Thread.ofVirtual().name("w22ndc-presence").start(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    Thread.sleep(3500);
+                    var phase = session().phase();
+                    if (!"WAITING".equals(phase) && !"RUNNING".equals(phase)) return;
+                } catch (W22ndcClient.ApiError failure) {
+                    if (Set.of(401, 403, 404, 410).contains(failure.status())) return;
+                } catch (IOException transientFailure) {
+                    // Reuse the same credential during the reconnect window.
+                } catch (InterruptedException stopped) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        });
+        return thread::interrupt;
+    }
+
     public Session session() throws IOException, InterruptedException {
         return JSON.treeToValue(api.session(membership), Session.class);
     }

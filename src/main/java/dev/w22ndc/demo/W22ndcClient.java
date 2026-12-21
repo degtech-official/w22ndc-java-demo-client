@@ -115,11 +115,23 @@ public final class W22ndcClient {
 
     /** Reuse requestId when retrying the same join after a connection error. */
     public Room joinRoom(String code, UUID requestId) throws IOException, InterruptedException {
-        return Room.parse(post("rooms/join", null, object().put("roomCode", code.strip()).put("requestId", requestId.toString())));
+        return joinRoom(code, requestId, null);
+    }
+
+    public Room joinRoom(String code, UUID requestId, String playerName) throws IOException, InterruptedException {
+        var data = object().put("roomCode", code.strip()).put("requestId", requestId.toString());
+        if (playerName != null) data.put("playerName", playerName);
+        return Room.parse(post("rooms/join", null, data));
     }
 
     public Room joinMatch(UUID gameId, UUID requestId) throws IOException, InterruptedException {
-        return Room.parse(post("games/" + gameId + "/join", null, object().put("requestId", requestId.toString())));
+        return joinMatch(gameId, requestId, null);
+    }
+
+    public Room joinMatch(UUID gameId, UUID requestId, String playerName) throws IOException, InterruptedException {
+        var data = object().put("requestId", requestId.toString());
+        if (playerName != null) data.put("playerName", playerName);
+        return Room.parse(post("games/" + gameId + "/join", null, data));
     }
 
     public JsonNode session(Room room) throws IOException, InterruptedException { return get("session", room); }
@@ -134,7 +146,13 @@ public final class W22ndcClient {
         return Room.parse(post("rooms/handoff", room, null));
     }
 
-    public void leaveRoom(Room room) throws IOException, InterruptedException { delete("rooms/membership", room); }
+    public void leaveRoom(Room room) throws IOException, InterruptedException {
+        if (!"OBSERVER".equals(room.role())) delete("rooms/membership", room);
+    }
+
+    public JsonNode voteSurrender(Room room, boolean agree) throws IOException, InterruptedException {
+        return post("rooms/surrender", room, object().put("agree", agree));
+    }
 
     public JsonNode advanceCampaign(Room room, String fromMission) throws IOException, InterruptedException {
         return post("campaign/advance", room, object().put("fromMission", fromMission));

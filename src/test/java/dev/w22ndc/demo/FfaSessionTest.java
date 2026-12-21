@@ -12,6 +12,38 @@ import java.util.List;
 
 class FfaSessionTest {
     @Test
+    @EnabledIfEnvironmentVariable(named = "W22_TEST_SERVER", matches = "http://127[.]0[.]0[.]1:[0-9]+")
+    void twoCommandersOneSeatAndAViewer() throws Exception {
+        var client = new GameClient(System.getenv("W22_TEST_SERVER"));
+        var first = client.createMatch("ffa", false);
+        var second = client.connect(first.controlCode(), java.util.UUID.randomUUID(), "Иван");
+        var viewer = client.connect(first.observationCode());
+        var enemy = client.connect(first.roomCode());
+        try (var presence = first.keepConnected(); var ally = second.keepConnected()) {
+            first.startMatch();
+            var crew = second.crew().orElseThrow();
+            assertEquals(2, crew.commanders().size());
+            var author = crew.commanders().stream().filter(GameRoom.Commander::self).findFirst().orElseThrow();
+            assertEquals("Иван", author.name());
+            second.units().flare("blue-scout");
+            assertEquals(author.id(), first.crew().orElseThrow().orders().getFirst().commanderId());
+            assertTrue(enemy.crew().orElseThrow().orders().isEmpty());
+            assertThrows(IllegalStateException.class, viewer::keepConnected);
+            assertThrows(W22ndcClient.ApiError.class, () -> viewer.voteSurrender(true));
+            assertEquals("PENDING", first.voteSurrender(true).surrender());
+            assertEquals("WITHDRAWN", first.voteSurrender(false).surrender());
+            second.leave();
+            assertEquals("RUNNING", enemy.session().phase());
+            assertEquals(1, first.crew().orElseThrow().required());
+            first.leave();
+            assertEquals("SUCCEEDED", enemy.session().phase());
+            assertEquals("FAILED", viewer.session().phase());
+        } finally {
+            enemy.leave();
+        }
+    }
+
+    @Test
     @EnabledIfEnvironmentVariable(
             named = "W22_TEST_SERVER",
             matches = "http://127[.]0[.]0[.]1:[0-9]+")

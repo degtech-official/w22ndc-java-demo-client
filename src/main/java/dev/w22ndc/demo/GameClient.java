@@ -21,7 +21,10 @@ public final class GameClient {
         return connect(code, UUID.randomUUID());
     }
     public GameRoom connect(String code, UUID requestId) throws IOException, InterruptedException {
-        return new GameRoom(api, api.joinRoom(code.strip().toUpperCase(Locale.ROOT), requestId));
+        return connect(code, requestId, null);
+    }
+    public GameRoom connect(String code, UUID requestId, String playerName) throws IOException, InterruptedException {
+        return new GameRoom(api, api.joinRoom(code.strip().toUpperCase(Locale.ROOT), requestId, playerName));
     }
 
     /** Restore the membership exported by either client, only for this client's configured server. */

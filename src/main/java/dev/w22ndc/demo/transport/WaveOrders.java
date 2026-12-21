@@ -91,6 +91,7 @@ public final class WaveOrders extends SocketChannel implements OrderGateway {
                     Thread.sleep(Math.clamp(ack.path(3).asLong(), 1, 150) + 2);
                     break;
                 }
+                if (code == 127 && reason == 12) throw new IOException("COMMAND_CONFLICT");
                 throw new IOException(
                         "WaveSpeedlink rejected request " + request + ", code " + reason);
             }
